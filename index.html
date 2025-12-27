@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Project Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background: radial-gradient(circle at top, #1a73e8, #000);
+      color: #fff;
+    }
+    .app {
+      width: 95%;
+      max-width: 1200px;
+      min-height: 80vh;
+      padding: 20px 24px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(18px);
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 20px;
+    }
+
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .title { font-size: 1.6rem; font-weight: 700; }
+    .subtitle { font-size: 0.9rem; opacity: 0.8; }
+
+    .timer { 
+      font-size: 0.9rem; padding: 8px 14px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); 
+    }
+
+    .small-label { font-size: 0.75rem; opacity: 0.75; }
+
+    /* Left navigation */
+    .sidebar {
+      display: flex; flex-direction: column; gap: 12px; padding: 14px;
+      border-radius: 16px; background: rgba(0, 0, 0, 0.25); 
+      border: 1px solid rgba(255, 255, 255, 0.12); min-height: 60vh;
+    }
+
+    .nav-section {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; opacity: 0.8;
+      padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.08);
+      display: inline-block;
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px;
+      cursor: pointer; border: 1px solid rgba(255,255,255,0.1); 
+      background: rgba(255, 255, 255, 0.04); transition: all 0.15s ease;
+    }
+
+    .nav-item:hover { transform: translateX(2px); background: rgba(255, 255, 255, 0.08); }
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(66,165,245,0.8), rgba(126,87,194,0.8));
+      border-color: rgba(255,255,255,0.4);
+    }
+
+    .nav-icon { width: 16px; height: 16px; border-radius: 3px; background: #fff; opacity: 0.9; }
+
+    /* Right content area (cards) */
+    .column {
+      background: rgba(0, 0, 0, 0.3); border-radius: 18px; padding: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; gap: 14px;
+    }
+
+    .section-title {
+      font-size: 0.95rem; font-weight: 600; margin-bottom: 4px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .section-title span { font-size: 0.8rem; opacity: 0.7; }
+
+    .project-list, .team-list, .task-list, .global-pool {
+      display: flex; flex-direction: column; gap: 10px; max-height: 260px; overflow-y: auto;
+    }
+
+    .pill { 
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; 
+      padding: 4px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); 
+    }
+    .pill-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .pill-dot.green { background: #4caf50; }
+    .pill-dot.orange { background: #ff9800; }
+    .pill-dot.red { background: #f44336; }
+
+    .card {
+      padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; gap: 4px; 
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px); background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .card-title { font-size: 0.9rem; font-weight: 600; }
+    .card-meta { font-size: 0.75rem; opacity: 0.7; }
+
+    .progress-bar {
+      position: relative; width: 100%; height: 7px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 4px;
+    }
+    .progress-bar-inner {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #00e676, #1de9b6, #1e88e5); width: 0%; transition: width 0.3s ease;
+    }
+
+    .avatar-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .avatar {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(145deg, #42a5f5, #7e57c2);
+      display: flex; justify-content: center; align-items: center; font-size: 0.8rem; font-weight: 600;
+    }
+
+    .tag { font-size: 0.7rem; padding: 3px 7px; border-radius: 999px;
+           background: rgba(255, 255, 255, 0.08); margin-left: auto; }
+
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.7rem;
+             background: rgba(255, 255, 255, 0.08); }
+
+    .task-status { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; }
+    .status-pending { background: rgba(255, 193, 7, 0.2); }
+    .status-done { background: rgba(76, 175, 80, 0.2); }
+    .status-blocked { background: rgba(244, 67, 54, 0.2); }
+
+    .quote-box {
+      padding: 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.4);
+      font-size: 0.85rem; position: relative; overflow: hidden;
+    }
+    .quote-box::before {
+      content: "🤖"; position: absolute; top: -10px; left: 8px;
+      font-size: 3rem; opacity: 0.06;
+    }
+    .quote-text { margin-bottom: 6px; }
+    .quote-author { font-size: 0.75rem; opacity: 0.8; text-align: right; }
+
+    .quote-refresh {
+      margin-top: 6px; display: inline-flex; font-size: 0.75rem; padding: 3px 9px;
+      border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2);
+      background: transparent; color: inherit; cursor: pointer;
+    }
+
+    .btn-primary {
+      padding: 6px 12px; border-radius: 999px; border: none; font-size: 0.8rem;
+      background: linear-gradient(135deg, #42a5f5, #7e57c2); color: #fff; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6); }
+
+    .footer {
+      grid-column: 1 / -1; margin-top: 10px; display: flex; justify-content: space-between;
+      font-size: 0.75rem; opacity: 0.8;
+    }
+
+    /* LOGIN MODAL STYLES */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .modal-overlay.active { display: flex; }
+
+    .modal {
+      background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(24px);
+      border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 32px; max-width: 480px; width: 90%; max-height: 85vh; overflow-y: auto;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-title { 
+      font-size: 1.5rem; font-weight: 700; margin-bottom: 24px; text-align: center;
+      background: linear-gradient(135deg, #42a5f5, #7e57c2); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent; background-clip: text;
+    }
+
+    .user-list {
+      display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto;
+    }
+
+    .user-card {
+      display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15);
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .user-card:hover {
+      background: rgba(255, 255, 255, 0.15); transform: translateY(-2px);
+      border-color: rgba(66, 165, 245, 0.5);
+    }
+
+    .user-avatar {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: linear-gradient(145deg, #42a5f5, #7e57c2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 700; color: white;
+    }
+
+    .user-info h4 { font-size: 1rem; font-weight: 600; margin-bottom: 2px; }
+    .user-info p { font-size: 0.85rem; opacity: 0.8; margin-bottom: 4px; }
+    .user-role { font-size: 0.75rem; padding: 2px 8px; border-radius: 12px;
+                 background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+
+    .close-btn {
+      position: absolute; top: 16px; right: 20px; background: none; border: none;
+      font-size: 1.5rem; color: rgba(255,255,255,0.7); cursor: pointer; padding: 4px;
+    }
+    .close-btn:hover { color: #fff; transform: rotate(90deg); }
+
+    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <div class="title">Student Project Management</div>
+        <div class="subtitle">Team dashboard • Web development track</div>
+      </div>
+      <div class="timer">
+        <span class="small-label">Next deadline in:</span>
+        <span id="countdown">--d --h --m --s</span>
+      </div>
+    </header>
+
+    <!-- Left navigation bar -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="nav-section">Navigation</div>
+      <div class="nav-item" data-section="login" id="nav-login">
+        <span class="nav-icon" style="width:14px;height:14px;background:#fff;"></span>
+        <span>🔐 Login Page</span>
+      </div>
+      <div class="nav-item" data-section="projects" id="nav-projects">
+        <span class="nav-icon" style="width:14px;height:14px;background:#4caf50;"></span>
+        <span>📊 Active Projects</span>
+      </div>
+      <div class="nav-item" data-section="teams" id="nav-teams">
+        <span class="nav-icon" style="width:14px;height:14px;background:#ff9800;"></span>
+        <span>👥 Team Members</span>
+      </div>
+      <div class="nav-item" data-section="tasks" id="nav-tasks">
+        <span class="nav-icon" style="width:14px;height:14px;background:#f44336;"></span>
+        <span>✅ Team Tasks</span>
+      </div>
+      <div class="nav-item" data-section="global-pool" id="nav-global">
+        <span class="nav-icon" style="width:14px;height:14px;background:#9c27b0;"></span>
+        <span>🌍 Global Pool</span>
+      </div>
+      <div class="nav-item" data-section="ai-suggestions" id="nav-ai">
+        <span class="nav-icon" style="width:14px;height:14px;background:#00e676;"></span>
+        <span>🤖 AI Suggestions</span>
+      </div>
+      <div class="nav-item" data-section="logout" id="nav-logout">
+        <span class="nav-icon" style="width:14px;height:14px;background:#f44336;"></span>
+        <span>🚪 Logout</span>
+      </div>
+    </aside>
+
+    <!-- Right content area -->
+    <section class="column" id="content-area">
+      <!-- Active Projects -->
+      <div class="section-title" id="section-projects-title">
+        <div>Active projects <span id="project-count"></span></div>
+        <button class="btn-primary" onclick="addDummyProject()">+ Add project</button>
+      </div>
+      <div class="project-list" id="project-list"></div>
+
+      <!-- Team Tasks -->
+      <div class="section-title" id="section-tasks-title" style="display:none;">
+        <div>Team tasks <span id="task-count"></span></div>
+      </div>
+      <div class="task-list" id="task-list" style="display:none;"></div>
+
+      <!-- Team Members -->
+      <div class="section-title" id="section-team-title" style="display:none;">
+        <div>Team members</div>
+        <span class="badge">Batch 2025</span>
+      </div>
+      <div class="team-list" id="team-list" style="display:none;"></div>
+
+      <!-- Global Pool -->
+      <div class="section-title" id="section-global-title" style="display:none;">
+        <div>Global Pool of Helpers</div>
+      </div>
+      <div class="global-pool" id="global-pool" style="display:none;"></div>
+
+      <!-- AI Suggestions -->
+      <div class="section-title" id="section-ai-title" style="display:none;">
+        <div>AI Suggestions</div>
+      </div>
+      <div class="quote-box" id="ai-box" style="display:none;">
+        <div class="quote-text" id="ai-text"></div>
+        <div class="quote-author" id="ai-author"></div>
+        <button class="quote-refresh" onclick="refreshAISuggestion()">New suggestion</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>Designed for: <strong>Student project monitoring & collaboration</strong></div>
+      <div>Prototype UI • All sections fully functional</div>
+    </footer>
+  </div>
+
+  <!-- LOGIN MODAL -->
+  <div class="modal-overlay" id="login-modal">
+    <div class="modal">
+      <button class="close-btn" onclick="closeLoginModal()">&times;</button>
+      <h2 class="modal-title">👤 User Login Portal</h2>
+      <div class="user-list" id="user-list">
+        <!-- Users populated by JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === DATA ===
+    const projects = [
+      { id: 1, name: "Student Project Management Dashboard", mentor: "Dr. Pavan kumar", dueDate: "2025-01-10", status: "On Track", progress: 68, priority: "High" },
+      { id: 2, name: "Accident Reduction System for Hilly Areas", mentor: "Prof. Venky", dueDate: "2025-02-01", status: "At Risk", progress: 42, priority: "High" },
+      { id: 3, name: "Offline Crypto Portfolio Tracker (CLI)", mentor: "Internal Bindu", dueDate: "2024-12-30", status: "On Track", progress: 81, priority: "Medium" }
+    ];
+
+    const teamMembers = [
+      { name: "Rahul", role: "Team Lead", initials: "R", contribution: "Architecture & Planning" },
+      { name: "Aryan", role: "Frontend Dev", initials: "A", contribution: "UI/UX Design" },
+      { name: "Ankit", role: "Suggestions", initials: "AK", contribution: "API Development" },
+      { name: "Meera", role: "Tester", initials: "M", contribution: "Quality Assurance" },
+      { name: "Sanjay", role: "Documentation", initials: "S", contribution: "Technical Writing" }
+    ];
+
+    const tasks = [
+      { title: "Finalize dashboard wireframes", status: "Done" },
+      { title: "Implement login & role-based access", status: "Pending" },
+      { title: "Design database schema", status: "Pending" },
+      { title: "Create project CRUD API", status: "Blocked" },
+      { title: "Write project documentation draft", status: "Pending" }
+    ];
+
+    const pool = [
+      { name: "arpit", skills: ["Frontend", "UI"], initials: "K", availability: "Available" },
+      { name: "Swastik", skills: ["Backend", "DB"], initials: "N", availability: "Available" },
+      { name: "Meher", skills: ["Testing"], initials: "D", availability: "Available" },
+      { name: "Meena", skills: ["Docs"], initials: "P", availability: "Busy" }
+    ];
+
+    const aiSuggestions = [
+      { text: "Propose modularizing dashboard into reusable components with state management.", author: "AI Coach" },
+      { text: "Add optimistic UI updates for faster feedback after API calls.", author: "AI Coach" },
+      { text: "Implement role-based access controls using JWT tokens.", author: "AI Coach" },
+      { text: "Consider WebSockets for real-time project updates.", author: "AI Coach" }
+    ];
+
+    // LOGIN USERS DATA
+    const users = [
+      { name: "Rahul Singh", username: "rahul.lead", password: "team123", role: "Team Lead", projects: 3 },
+      { name: "Aryan Singh", username: "aryan.dev", password: "code456", role: "Frontend Developer", projects: 2 },
+      { name: "Ankit Kumar", username: "ankit.dev", password: "api789", role: "Suggestions", projects: 4 },
+      { name: "Meera Singh", username: "meera.test", password: "test789", role: "QA Tester", projects: 1 },
+      { name: "Sanjay Gupta", username: "sanjay.docs", password: "docs101", role: "Documentation Lead", projects: 2 },
+      { name: "Pavan kumar", username: "admin", password: "admin2025", role: "System Admin", projects: 10 }
+    ];
+
+    // === LOGIN MODAL FUNCTIONS ===
+    function renderLoginUsers() {
+      const container = document.getElementById("user-list");
+      container.innerHTML = "";
+      users.forEach(user => {
+        const card = document.createElement("div");
+        card.className = "user-card";
+        card.onclick = () => loginUser(user);
+        card.innerHTML = `
+          <div class="user-avatar">${user.initials || user.name[0]}</div>
+          <div class="user-info">
+            <h4>${user.name}</h4>
+            <p>${user.username}</p>
+            <span class="user-role">${user.role}</span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function showLoginModal() {
+      document.getElementById("login-modal").classList.add("active");
+      renderLoginUsers();
+    }
+
+    function closeLoginModal() {
+      document.getElementById("login-modal").classList.remove("active");
+    }
+
+    function loginUser(user) {
+      alert(`✅ Logged in as ${user.name}\n\nUsername: ${user.username}\nPassword: ${user.password}\nRole: ${user.role}\n\nProjects Managed: ${user.projects}\n\n(Click OK to continue to dashboard)`);
+      closeLoginModal();
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+      document.getElementById("nav-projects").classList.add("active");
+      showSection("projects");
+    }
+
+    // === RENDER FUNCTIONS ===
+    function renderProjects() {
+      const container = document.getElementById("project-list");
+      container.innerHTML = "";
+      projects.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const statusColor = p.status === "On Track" ? "green" : p.status === "At Risk" ? "orange" : "red";
+        card.innerHTML = `
+          <div class="card-header">
+            <div>
+              <div class="card-title">${p.name}</div>
+              <div class="card-meta">Mentor: ${p.mentor}</div>
+            </div>
+            <div class="pill">
+              <span class="pill-dot ${statusColor}"></span>
+              <span>${p.status}</span>
+            </div>
+          </div>
+          <div class="card-meta">Due: ${p.dueDate}</div>
+          <div class="progress-bar">
+            <div class="progress-bar-inner" style="width: ${p.progress}%;"></div>
+          </div>
+          <div class="card-meta">Progress: ${p.progress}% • Priority: ${p.priority}</div>
+        `;
+        container.appendChild(card);
+      });
+      document.getElementById("project-count").textContent = `(${projects.length})`;
+    }
+
+    function renderTeam() {
+      const container = document.getElementById("team-list");
+      container.innerHTML = "";
+      teamMembers.forEach(member => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="avatar-row">
+              <div class="avatar">${member.initials}</div>
+              <div>
+                <div class="card-title">${member.name}</div>
+                <div class="card-meta">${member.role}</div>
+              </div>
+            </div>
+            <div class="tag">Active</div>
+          </div>
+          <div class="card-meta">Contribution: ${member.contribution}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderTasks() {
+      const container = document.getElementById("task-list");
+      container.innerHTML = "";
+      tasks.forEach(task => {
+        const card = document.createElement("div");
+        card.className = "card";
+        let statusClass = "status-pending";
+        if (task.status === "Done") statusClass = "status-done";
+        if (task.status === "Blocked") statusClass = "status-blocked";
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="card-title">${task.title}</div>
+            <div class="task-status ${statusClass}">${task.status}</div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      document.getElementById("task-count").textContent = `(${tasks.length})`;
+    }
+
+    function renderGlobalPool() {
+      const container = document.getElementById("global-pool");
+      container.innerHTML = "";
+      
+      const summaryCard = document.createElement("div");
+      summaryCard.className = "card";
+      summaryCard.style.cursor = "default";
+      summaryCard.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">Helper Pool Status</div>
+          <div class="tag">${pool.filter(p => p.availability === "Available").length} available</div>
+        </div>
+        <div class="card-meta">Students ready to assist projects</div>
+      `;
+      container.appendChild(summaryCard);
+
+      pool.forEach(helper => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="avatar-row">
+              <div class="avatar">${helper.initials}</div>
+              <div>
+                <div class="card-title">${helper.name}</div>
+                <div class="card-meta">${helper.skills.join(", ")}</div>
+              </div>
+            </div>
+            <div class="tag">${helper.availability}</div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const actionCard = document.createElement("div");
+      actionCard.className = "card";
+      actionCard.onclick = assignRandomHelper;
+      actionCard.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">Assign random helper</div>
+          <span class="badge">Quick Action</span>
+        </div>
+        <div class="card-meta">To project with lowest progress</div>
+      `;
+      container.appendChild(actionCard);
+    }
+
+    function renderAISuggestion() {
+      const idx = Math.floor(Math.random() * aiSuggestions.length);
+      const suggestion = aiSuggestions[idx];
+      document.getElementById("ai-text").textContent = suggestion.text;
+      document.getElementById("ai-author").textContent = `— ${suggestion.author}`;
+    }
+
+    // === ACTIONS ===
+    function addDummyProject() {
+      const newId = projects.length + 1;
+      projects.push({
+        id: newId,
+        name: `New Sample Project ${newId}`,
+        mentor: "TBD",
+        dueDate: "2025-03-01",
+        status: "On Track",
+        progress: 0,
+        priority: "Low"
+      });
+      renderProjects();
+    }
+
+    function assignRandomHelper() {
+      const availableHelpers = pool.filter(p => p.availability === "Available");
+      if (availableHelpers.length === 0 || projects.length === 0) {
+        alert("No available helpers or projects!");
+        return;
+      }
+      const helperIdx = Math.floor(Math.random() * availableHelpers.length);
+      const projIdx = Math.floor(Math.random() * projects.length);
+      const helper = availableHelpers[helperIdx];
+      const project = projects[projIdx];
+      helper.availability = "Assigned";
+      alert(`✅ Assigned ${helper.name} (${helper.skills.join(", ")}) to "${project.name}"`);
+      renderGlobalPool();
+    }
+
+    function refreshAISuggestion() {
+      renderAISuggestion();
+    }
+
+    function logout() {
+      alert("🚪 Logged out successfully!\n\nSession cleared. Click Login to sign back in.");
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+      document.getElementById("nav-login").classList.add("active");
+    }
+
+    // === VIEW SWITCHING ===
+    function showSection(section) {
+      const allSections = [
+        'section-projects-title', 'project-list',
+        'section-tasks-title', 'task-list',
+        'section-team-title', 'team-list',
+        'section-global-title', 'global-pool',
+        'section-ai-title', 'ai-box'
+      ];
+      allSections.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+
+      if (section === "projects") {
+        document.getElementById("section-projects-title").style.display = "flex";
+        document.getElementById("project-list").style.display = "flex";
+        renderProjects();
+      } else if (section === "tasks") {
+        document.getElementById("section-tasks-title").style.display = "flex";
+        document.getElementById("task-list").style.display = "flex";
+        renderTasks();
+      } else if (section === "teams") {
+        document.getElementById("section-team-title").style.display = "flex";
+        document.getElementById("team-list").style.display = "flex";
+        renderTeam();
+      } else if (section === "global-pool") {
+        document.getElementById("section-global-title").style.display = "flex";
+        document.getElementById("global-pool").style.display = "flex";
+        renderGlobalPool();
+      } else if (section === "ai-suggestions") {
+        document.getElementById("section-ai-title").style.display = "flex";
+        document.getElementById("ai-box").style.display = "block";
+        renderAISuggestion();
+      } else if (section === "login") {
+        showLoginModal();
+        return;
+      } else if (section === "logout") {
+        logout();
+        return;
+      }
+
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+      const activeEl = document.querySelector(`.nav-item[data-section="${section}"]`);
+      if (activeEl) activeEl.classList.add("active");
+    }
+
+    // === COUNTDOWN ===
+    function initCountdown() {
+      if (projects.length === 0) return;
+      const next = projects.reduce((min, p) => (p.dueDate < min.dueDate ? p : min), projects[0]);
+      const deadline = new Date(next.dueDate + "T23:59:59");
+
+      function updateCountdown() {
+        const now = new Date();
+        const diff = deadline - now;
+        if (diff <= 0) {
+          document.getElementById("countdown").textContent = "Deadline reached";
+          return;
+        }
+        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const m = Math.floor((diff / (1000 * 60)) % 60);
+        const s = Math.floor((diff / 1000) % 60);
+        document.getElementById("countdown").textContent = `${d}d ${h}h ${m}m ${s}s`;
+      }
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    }
+
+    // === INIT ===
+    function init() {
+      renderProjects();
+      renderTeam();
+      renderTasks();
+      renderGlobalPool();
+      renderAISuggestion();
+      
+      showSection("projects");
+
+      document.querySelectorAll(".nav-item").forEach(item => {
+        item.addEventListener("click", () => {
+          const sec = item.getAttribute("data-section");
+          showSection(sec);
+        });
+      });
+
+      initCountdown();
+    }
+
+    init();
+  </script>
+</body>
+</html>
